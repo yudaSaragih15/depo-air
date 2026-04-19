@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Depo Air - Manajemen Tangki & Poin Loyalitas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🚛💧 Depot Air Isi Ulang <span>+ Poin Loyalitas</span></h1>
+        <p>Estimasi Kapastitas Tangki Air Dengan Bentuk Tidak Beraturan</p>
+        <div class="header-buttons">
+            <button id="rumusBtn" class="rumus-toggle">📐 Lihat Rumus</button>
+            <button id="poinBtn" class="poin-toggle" style="display:none;">⭐ Poin Loyalitas (Admin)</button>
+            <button id="loginAdminBtn" class="dark-toggle">🔐 Login Admin</button>
+            <button id="toggleModeBtn" class="dark-toggle" style="display:none;">🔑 Mode Admin</button>
+            <button id="changePasswordBtn" class="dark-toggle" style="display:none;">🔐 Ganti Password</button>
+            <button id="darkModeToggle" class="dark-toggle">🌙 Mode Malam</button>
+        </div>
+    </header>
+
+    <!-- Panel Admin (awal disembunyikan) -->
+    <div class="admin-only" style="display: none;">
+        <!-- Visualisasi 3D -->
+        <div class="viewer-panel">
+            <div class="viewer-header">
+                <h3>🎮 Visualisasi 3D Tangki <span>(Drag putar, scroll zoom)</span></h3>
+                <div class="viewer-buttons">
+                    <button id="viewTruckBtn" class="active">🚚 Lihat Tangki Truk</button>
+                    <button id="viewDepotBtn">🏪 Lihat Tangki Depot</button>
+                </div>
+            </div>
+            <div id="canvas3d-container" style="width:100%; height:400px; background:#1a2a32; border-radius:24px; overflow:hidden;"></div>
+            <div id="dimensi3d" class="dimensi3d-box">📐 Dimensi tangki: --</div>
+        </div>
+
+        <!-- Panel Truk & Depot -->
+        <div class="double-panel">
+            <div class="panel" id="truckPanel">
+                <h2>🚚 TANGKI TRUK <button class="add-tank-btn" data-target="truck">+ Tambah Tangki</button></h2>
+                <div class="search-box"><input type="text" id="searchTruck" placeholder="🔍 Cari nama/kode..." class="search-input"></div>
+                <div id="truckTanksContainer" class="tanks-container"></div>
+                <div class="total-volume">Total Volume Truk: <strong id="totalTruckVol">0</strong> Liter</div>
+                <div class="galon-info">📦 Konversi galon: <strong id="truckGalon">0</strong> galon</div>
+            </div>
+            <div class="panel" id="depotPanel">
+                <h2>🏪 TANGKI DEPOT <button class="add-tank-btn" data-target="depot">+ Tambah Tangki</button></h2>
+                <div class="search-box"><input type="text" id="searchDepot" placeholder="🔍 Cari nama/kode..." class="search-input"></div>
+                <div id="depotTanksContainer" class="tanks-container"></div>
+                <div class="total-volume">Total Volume Depot: <strong id="totalDepotVol">0</strong> Liter</div>
+                <div class="galon-info">📦 Konversi galon: <strong id="depotGalon">0</strong> galon</div>
+            </div>
+        </div>
+
+        <!-- Simulasi debit -->
+        <div class="simulasi-card">
+            <h3>⏱️ Simulasi Pengisian (Debit Pompa)</h3>
+            <div class="form-row">
+                <div class="form-group"><label>Debit pompa (Liter/menit)</label><input type="number" id="debit" step="10" value="100"></div>
+                <div class="form-group"><label>Volume dipindahkan (Liter)</label><input type="number" id="volumeToMove" step="100" placeholder="Kosong = volume truk"></div>
+                <button id="calcTimeBtn">Hitung Waktu</button>
+            </div>
+            <div id="timeResult" class="result-info">⏳ Waktu yang dibutuhkan: -- menit</div>
+            <div class="galon-info">🔄 Galon yang dipindahkan: <strong id="movedGalon">0</strong> galon</div>
+        </div>
+
+        <!-- Kalkulator harga & transaksi + Laporan Bulanan -->
+        <div class="harga-card">
+            <h3>💰 Kalkulator Harga & Transaksi</h3>
+            <div class="form-row">
+                <div class="form-group"><label>Harga per liter (Rp)</label><input type="number" id="hargaLiter" step="100" value="263"></div>
+                <div class="form-group"><label>Atau harga per galon (Rp)</label><input type="number" id="hargaGalon" step="500" value="5000"></div>
+                <div class="form-group">
+                    <label>Volume transaksi</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" id="volumeTransaksi" step="any" placeholder="Jumlah" style="flex:2;">
+                        <select id="satuanVolume" style="flex:1;">
+                            <option value="liter">Liter</option>
+                            <option value="galon">Galon</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="hitungHargaBtn">Hitung Total</button>
+                <button id="prosesTransaksiBtn" class="poin-btn" style="background: #f59e0b; margin-left: 10px;">💰 Proses Transaksi & Kurangi Stok</button>
+            </div>
+            <div id="hargaResult" class="result-info">💵 Total biaya: Rp 0</div>
+            <div class="galon-info">🧃 Sisa air di tangki depot: <strong id="sisaAirDepot">0</strong> Liter</div>
+            
+            <!-- Laporan Bulanan -->
+            <hr style="margin: 20px 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h4 style="margin:0;">📊 Laporan Penjualan Bulanan</h4>
+                <button id="downloadLaporanBtn" class="poin-btn">⬇️ Download CSV</button>
+            </div>
+            <div id="ringkasanPenjualan" class="info-text" style="margin-top: 12px;">
+                Belum ada data penjualan.
+            </div>
+            
+            <hr style="margin: 20px 0;">
+            <h4>⚙️ Pengaturan Ukuran Galon</h4>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Pilih ukuran galon (liter)</label>
+                    <select id="ukuranGalon">
+                        <option value="5">5 Liter</option>
+                        <option value="10">10 Liter</option>
+                        <option value="12">12 Liter</option>
+                        <option value="15">15 Liter</option>
+                        <option value="19" selected>19 Liter (standar)</option>
+                        <option value="custom">Custom (isi sendiri)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="customGalonGroup" style="display:none;">
+                    <label>Ukuran galon kustom (liter)</label>
+                    <input type="number" id="customGalonValue" step="0.5" placeholder="misal 18">
+                </div>
+            </div>
+            <div class="info-text">💡 Harga galon default Rp5.000. Poin: 1 galon = 10 poin, 100 poin = gratis 1 galon.</div>
+        </div>
+    </div>
+
+    <!-- Panel Pelanggan (awal tampil) -->
+    <div class="customer-only">
+        <div class="card pelanggan-card">
+            <h2>⭐ Layanan Pelanggan</h2>
+            <div class="form-group"><label>Nama Anda</label><input type="text" id="customerCekNama" placeholder="Masukkan nama"></div>
+            <button id="customerCekPoinBtn" class="poin-btn">🔍 Cek Poin Saya</button>
+            <div id="customerHasilPoin" class="info-text" style="display:none; margin-top:12px;"></div>
+        </div>
+        <div class="card pelanggan-card">
+            <h2>🛒 Pesan Galon</h2>
+            <div class="form-group"><label>Nama Lengkap</label><input type="text" id="customerOrderNama" placeholder="Nama Anda"></div>
+            <div class="form-group"><label>Jumlah galon</label><input type="number" id="customerOrderJml" value="1" min="1"></div>
+            <div class="form-group"><label>Alamat (opsional)</label><input type="text" id="customerOrderAlamat" placeholder="Alamat pengiriman"></div>
+            <div class="form-group"><label>Metode</label>
+                <select id="customerOrderMetode">
+                    <option value="ambil">Ambil sendiri ke depot</option>
+                    <option value="antar">Antar ke rumah (biaya tambahan)</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Komentar (opsional)</label>
+                <textarea id="customerOrderKomentar" rows="2" placeholder="Tulis komentar atau catatan tambahan..."></textarea>
+            </div>
+            <button id="customerPesanBtn" class="poin-btn">📦 Kirim Pesanan</button>
+        </div>
+        <div class="card pelanggan-card">
+            <h2>📋 Riwayat Pesanan Saya</h2>
+            <button id="customerRiwayatBtn" class="poin-btn">🔄 Lihat Riwayat</button>
+            <div id="customerRiwayatContainer" style="margin-top:16px;"></div>
+        </div>
+        <div class="info-text">💡 Poin akan muncul setelah admin mencatat transaksi pembelian galon Anda.</div>
+    </div>
+
+    <div class="save-status">✅ Semua perubahan tersimpan otomatis di browser Anda.</div>
+</div>
+
+<!-- MODAL RUMUS (dengan 3 rumus integral) -->
+<div id="rumusModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <h2>📐 Rumus Volume Tangki</h2>
+        <div class="rumus-list">
+            <div class="rumus-item"><strong>🔲 Balok</strong><br>V = p × l × t (cm³) → Liter = V/1000</div>
+            <div class="rumus-item"><strong>🧴 Silinder (Tabung)</strong><br>V = π × r² × t (cm³) → Liter = V/1000</div>
+            <div class="rumus-item"><strong>📐 Trapesium</strong><br>V = ((a+b)/2 × t_trap) × panjang (cm³) → Liter = V/1000</div>
+            <div class="rumus-item"><strong>🥚 Oval (Elips)</strong><br>V = π × a × b × panjang (cm³) → Liter = V/1000</div>
+            <div class="rumus-item"><strong>📏 Manual Titik (Penampang Bebas)</strong><br>V = Luas penampang (integrasi trapesium) × panjang (cm³) → Liter = V/1000</div>
+            <div class="rumus-item"><strong>🔺 Kerucut (Hasil Putaran Garis Lurus)</strong><br>V = ⅓ × π × r² × t (cm³) → Liter = V/1000<br><em>Berasal dari integral: \( V = \pi \int_0^h \left( \frac{r}{h}x \right)^2 dx \)</em></div>
+            <div class="rumus-item"><strong>⚽ Setengah Bola (Kubah)</strong><br>V = ⅔ × π × r³ (cm³) → Liter = V/1000</div>
+            <div class="rumus-item"><strong>🏺 Parabola (Gentong)</strong><br>V ≈ ½ × π × r² × t (cm³) → Liter = V/1000 (pendekatan)</div>
+            <div class="rumus-item"><strong>🧮 Volume Benda Putar – Metode Cakram</strong><br>\( V = \pi \int_a^b [f(x)]^2 \, dx \)<br><em>Digunakan untuk menghitung volume tangki dari putaran kurva y = f(x) terhadap sumbu X.</em></div>
+            <div class="rumus-item"><strong>🧮 Volume Benda Putar – Metode Kulit Tabung</strong><br>\( V = 2\pi \int_a^b x \cdot f(x) \, dx \)<br><em>Alternatif metode untuk volume benda putar, cocok untuk bentuk yang sulit menggunakan cakram.</em></div>
+            <div class="rumus-item"><strong>🧮 Volume Kerucut (Integral)</strong><br>\( V = \pi \int_0^h \left( \frac{r}{h}x \right)^2 dx = \frac{1}{3}\pi r^2 h \)<br><em>Contoh penerapan integral volume benda putar dari garis lurus yang diputar terhadap sumbu X.</em></div>
+        </div>
+        <p class="rumus-note">* Semua dimensi dalam cm, hasil volume dalam Liter. Rumus integral digunakan untuk bentuk putar (kerucut, setengah bola, parabola, dan bentuk kurva lainnya).</p>
+    </div>
+</div>
+
+<!-- Modal Poin Admin -->
+<div id="poinModal" class="modal">
+    <div class="modal-content" style="max-width:800px;">
+        <span class="close-poin-modal">&times;</span>
+        <h2>⭐ Poin Loyalitas Pelanggan (Admin)</h2>
+        <div class="poin-form">
+            <div class="form-row">
+                <div class="form-group"><label>Nama Pelanggan</label><input type="text" id="namaPelanggan" placeholder="Nama"></div>
+                <div class="form-group"><label>Jumlah galon dibeli</label><input type="number" id="jmlGalon" step="1" value="1"></div>
+                <button id="tambahTransaksiBtn" class="poin-btn">➕ Catat Pembelian</button>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Cari pelanggan</label><input type="text" id="cariPelanggan" placeholder="Ketik nama..."></div>
+                <div class="form-group"><label>Tukar poin (100 poin = gratis 1 galon)</label><input type="text" id="tukarNama" placeholder="Nama pelanggan"></div>
+                <button id="tukarPoinBtn" class="poin-btn">🎁 Tukar Poin</button>
+            </div>
+        </div>
+        <div id="daftarPelanggan" class="tabel-poin">
+            <table id="tabelPoin">
+                <thead><tr><th>Nama</th><th>Total Galon</th><th>Total Poin</th><th>Poin Ditukar</th><th>Sisa Poin</th><th>Aksi</th></tr></thead>
+                <tbody id="tbodyPoin"></tbody>
+            </table>
+        </div>
+        <hr>
+        <h4>📦 Manajemen Pesanan Pelanggan</h4>
+        <div id="daftarPesananAdmin" style="max-height:300px; overflow-y:auto;"></div>
+        <button id="refreshPesananAdmin" class="poin-btn" style="margin-top:12px;">🔄 Refresh Pesanan</button>
+        <div class="info-text">💡 Setiap 1 galon mendapat 10 poin. 100 poin = gratis 1 galon. Konfirmasi pesanan untuk mengubah status.</div>
+    </div>
+</div>
+
+<script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js" } }
+</script>
+<script type="module" src="script.js"></script>
+</body>
+</html>
